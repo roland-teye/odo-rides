@@ -155,24 +155,40 @@ public class BatchTally {
                 + ", pool fares " + expectedScalar + ", " + expectedWarnings.size() + " pool settlement notes.");
     }
 
-    // ---------------------------------------------------------------- stress
     static void stress(int runs, int threads) throws Exception {
         String[] e = Files.readString(DATA.resolve("EXPECTED.txt")).trim().split(",");
-        long expGrand = Long.parseLong(e[0]), expScalar = Long.parseLong(e[1]);
+        long expGrand = Long.parseLong(e[0]);
+        long expScalar = Long.parseLong(e[1]);
         int expWarnings = Integer.parseInt(e[2]);
         AtomicInteger crashedWorkers = new AtomicInteger();
         Thread.setDefaultUncaughtExceptionHandler((t, ex) -> crashedWorkers.incrementAndGet());
         READERS_OPENED.set(0);
         READERS_CLOSED.set(0);
-        int wrong = 0, crashedRuns = 0, shown = 0;
+        int wrong = 0;
+        int crashedRuns = 0;
+        int failedRuns = 0;
+        int shown = 0;
         for (int i = 0; i < runs; i++) {
             int before = crashedWorkers.get();
             BatchTally job = new BatchTally();
-            long grand = job.tally(threads);
+            long grand;
+            try {
+                grand = job.tally(threads);
+            } catch (Exception ex) {
+                failedRuns++;
+                if (shown++ < 10) {
+                    System.out.println("run " + i + ": job failed loudly: " + ex);
+                }
+                continue;
+            }
             boolean crashed = crashedWorkers.get() > before;
             boolean bad = grand != expGrand || job.poolFares != expScalar || job.warnings.size() != expWarnings;
-            if (crashed) crashedRuns++;
-            if (bad) wrong++;
+            if (crashed) {
+                crashedRuns++;
+            }
+            if (bad) {
+                wrong++;
+            }
             if ((crashed || bad) && shown++ < 10) {
                 System.out.println("run " + i + ": grand " + grand + " (expected " + expGrand + "), pool fares "
                         + job.poolFares + " (expected " + expScalar + "), pool settlement notes " + job.warnings.size()
@@ -180,7 +196,8 @@ public class BatchTally {
             }
         }
         System.out.println("--- " + runs + " runs on " + threads + " threads: " + wrong + " wrong, "
-                + crashedRuns + " with a crashed worker, " + (runs - wrong) + " correct");
+                + crashedRuns + " with a crashed worker, " + (runs - wrong - failedRuns) + " correct");
         System.out.println("--- log readers opened: " + READERS_OPENED.get() + ", closed: " + READERS_CLOSED.get());
+        System.out.println("--- runs that failed loudly (exception from tally): " + failedRuns);
     }
 }
