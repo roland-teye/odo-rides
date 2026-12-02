@@ -18,7 +18,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
 
 // Odo Rides: daily driver settlement.
@@ -83,13 +83,22 @@ public class BatchTally {
     }
 
     long tally(int threads) throws Exception {
-        totals.clear(); poolFares = 0; warnings.clear();
-        ExecutorService pool = Executors.newFixedThreadPool(threads);
-        for (Path f : listData()) pool.execute(() -> processFile(f));
-        pool.shutdown();
-        pool.awaitTermination(1, TimeUnit.MINUTES);
+        totals.clear();
+        poolFares = 0;
+        warnings.clear();
+        try (ExecutorService executor = Executors.newFixedThreadPool(threads)) {
+            List<Future<?>> futures = new ArrayList<>();
+            for (Path logFile : listData()) {
+                futures.add(executor.submit(() -> processFile(logFile)));
+            }
+            for (Future<?> future : futures) {
+                future.get();
+            }
+        }
         long grand = 0;
-        for (long v : totals.values()) grand += v;
+        for (long v : totals.values()) {
+            grand += v;
+        }
         return grand;
     }
 

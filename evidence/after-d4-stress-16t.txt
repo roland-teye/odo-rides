@@ -1,0 +1,13 @@
+run 0: job failed loudly: java.util.concurrent.ExecutionException: java.util.ConcurrentModificationException
+run 1: job failed loudly: java.util.concurrent.ExecutionException: java.util.ConcurrentModificationException
+run 2: job failed loudly: java.util.concurrent.ExecutionException: java.util.ConcurrentModificationException
+run 3: grand 31765163 (expected 31961066), pool fares 2914209 (expected 2916834), pool settlement notes 594 (expected 662)
+run 4: grand 31667649 (expected 31961066), pool fares 2902370 (expected 2916834), pool settlement notes 555 (expected 662)
+run 5: grand 31746187 (expected 31961066), pool fares 2916834 (expected 2916834), pool settlement notes 564 (expected 662)
+run 6: grand 31684814 (expected 31961066), pool fares 2916834 (expected 2916834), pool settlement notes 563 (expected 662)
+run 7: grand 31621429 (expected 31961066), pool fares 2910727 (expected 2916834), pool settlement notes 563 (expected 662)
+run 8: grand 31699225 (expected 31961066), pool fares 2913539 (expected 2916834), pool settlement notes 555 (expected 662)
+run 9: grand 31647234 (expected 31961066), pool fares 2916834 (expected 2916834), pool settlement notes 547 (expected 662)
+--- 200 runs on 16 threads: 173 wrong, 0 with a crashed worker, 0 correct
+--- log readers opened: 30000, closed: 30000
+--- runs that failed loudly (exception from tally): 27
