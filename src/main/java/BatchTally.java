@@ -52,7 +52,7 @@ public class BatchTally {
     }
 
     // Read one log file and add its records to the shared tallies.
-    void processFile(Path f) {
+    void processFile(Path f) throws IOException {
         try (BufferedReader r = openLog(f)) {
             String line;
             while ((line = r.readLine()) != null) {
@@ -70,7 +70,7 @@ public class BatchTally {
                 }
             }
         } catch (IOException e) {
-            System.out.println("could not read " + f + ": " + e.getMessage());
+            throw new IOException("could not read " + f, e);
         }
     }
 
@@ -89,7 +89,10 @@ public class BatchTally {
         try (ExecutorService executor = Executors.newFixedThreadPool(threads)) {
             List<Future<?>> futures = new ArrayList<>();
             for (Path logFile : listData()) {
-                futures.add(executor.submit(() -> processFile(logFile)));
+                futures.add(executor.submit(() -> {
+                processFile(logFile);
+                return null;
+            }));
             }
             for (Future<?> future : futures) {
                 future.get();

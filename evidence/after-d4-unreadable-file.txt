@@ -1,0 +1,4 @@
+run 0: job failed loudly: java.util.concurrent.ExecutionException: java.io.IOException: could not read data\trips_999_h06.log
+--- 1 runs on 1 threads: 0 wrong, 0 with a crashed worker, 0 correct
+--- log readers opened: 150, closed: 150
+--- runs that failed loudly (exception from tally): 1
