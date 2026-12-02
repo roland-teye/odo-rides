@@ -82,7 +82,7 @@ public class BatchTally {
         if (!seen) warnings.add(msg);
     }
 
-    long tally(int threads) throws Exception {
+    TallyResult tally(int threads) throws Exception {
         totals.clear();
         poolFares = 0;
         warnings.clear();
@@ -98,19 +98,17 @@ public class BatchTally {
                 future.get();
             }
         }
-        long grand = 0;
-        for (long v : totals.values()) {
-            grand += v;
-        }
-        return grand;
+        return new TallyResult(totals, poolFares, new HashSet<>(warnings));
     }
 
     void runOnce() throws Exception {
-        long grand = tally(8);
+        TallyResult tallyResult = tally(8);
         System.out.println("Earnings per driver (pesewas):");
-        new TreeMap<>(totals).forEach((k, v) -> System.out.println("  " + k + ": " + v));
-        System.out.println("Pool fares collected: " + poolFares + " (" + warnings.size() + " pool trips)");
-        System.out.println("Total paid to drivers: " + grand);
+        new TreeMap<>(tallyResult.earningsByDriver())
+                .forEach((driver, earnings) -> System.out.println("  " + driver + ": " + earnings));
+        System.out.println("Pool fares collected: " + tallyResult.poolFares()
+                + " (" + tallyResult.poolNotes().size() + " pool trips)");
+        System.out.println("Total paid to drivers: " + tallyResult.grandTotal());
     }
 
     static BufferedReader openLog(Path f) throws IOException {
@@ -183,9 +181,9 @@ public class BatchTally {
         for (int i = 0; i < runs; i++) {
             int before = crashedWorkers.get();
             BatchTally job = new BatchTally();
-            long grand;
+            TallyResult tallyResult;
             try {
-                grand = job.tally(threads);
+                tallyResult = job.tally(threads);
             } catch (Exception ex) {
                 failedRuns++;
                 if (shown++ < 10) {
@@ -193,8 +191,11 @@ public class BatchTally {
                 }
                 continue;
             }
+            long grandTotal = tallyResult.grandTotal();
             boolean crashed = crashedWorkers.get() > before;
-            boolean bad = grand != expGrand || job.poolFares != expScalar || job.warnings.size() != expWarnings;
+            boolean bad = grandTotal != expGrand
+                    || tallyResult.poolFares() != expScalar
+                    || tallyResult.poolNotes().size() != expWarnings;
             if (crashed) {
                 crashedRuns++;
             }
@@ -202,14 +203,18 @@ public class BatchTally {
                 wrong++;
             }
             if ((crashed || bad) && shown++ < 10) {
-                System.out.println("run " + i + ": grand " + grand + " (expected " + expGrand + "), pool fares "
-                        + job.poolFares + " (expected " + expScalar + "), pool settlement notes " + job.warnings.size()
-                        + " (expected " + expWarnings + ")" + (crashed ? ", a worker thread crashed" : ""));
+                System.out.println("run " + i + ": grand " + grandTotal + " (expected "
+                        + expGrand + "), pool fares " + tallyResult.poolFares() + " (expected "
+                        + expScalar + "), pool settlement notes " + tallyResult.poolNotes().size()
+                        + " (expected " + expWarnings + ")"
+                        + (crashed ? ", a worker thread crashed" : ""));
             }
         }
-        System.out.println("--- " + runs + " runs on " + threads + " threads: " + wrong + " wrong, "
-                + crashedRuns + " with a crashed worker, " + (runs - wrong - failedRuns) + " correct");
-        System.out.println("--- log readers opened: " + READERS_OPENED.get() + ", closed: " + READERS_CLOSED.get());
+        System.out.println("--- " + runs + " runs on " + threads + " threads: "
+                + wrong + " wrong, " + crashedRuns + " with a crashed worker, "
+                + (runs - wrong - failedRuns) + " correct");
+        System.out.println("--- log readers opened: " + READERS_OPENED.get() + ", closed: "
+                + READERS_CLOSED.get());
         System.out.println("--- runs that failed loudly (exception from tally): " + failedRuns);
     }
 }
