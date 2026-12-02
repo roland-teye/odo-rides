@@ -32,11 +32,6 @@ public class BatchTally {
     static final int RECORDS_PER_FILE = 60;
     static final Path DATA = Paths.get("data");
 
-    // Shared tallies. These are final, so they are safe to share... right?
-    final Map<String, Long> totals = new HashMap<>();   // pesewas earned per driver
-    long poolFares = 0;                                   // pool fares collected, for the pool report
-    final List<String> warnings = new ArrayList<>();     // one settlement note per pool trip
-
     // Counts every log reader opened and closed. The stress mode reports them.
     static final AtomicInteger READERS_OPENED = new AtomicInteger();
     static final AtomicInteger READERS_CLOSED = new AtomicInteger();
@@ -51,54 +46,45 @@ public class BatchTally {
         }
     }
 
-    // Read one log file and add its records to the shared tallies.
-    void processFile(Path f) throws IOException {
-        try (BufferedReader r = openLog(f)) {
+    TallyResult processFile(Path f) throws IOException {
+        Map<String, Long> earningsByDriver = new HashMap<>();
+        long poolFares = 0;
+        Set<String> poolNotes = new HashSet<>();
+        try (BufferedReader reader = openLog(f)) {
             String line;
-            while ((line = r.readLine()) != null) {
-                String[] p = line.split(",");
-                String key = p[0];
-                String id = p[1];
-                String type = p[2];
-                long value = Long.parseLong(p[3]);
+            while ((line = reader.readLine()) != null) {
+                String[] tokens = line.split(",");
+                String key = tokens[0];
+                String id = tokens[1];
+                String type = tokens[2];
+                long value = Long.parseLong(tokens[3]);
                 if (type.equals("STANDARD")) {
-                    totals.put(key, totals.getOrDefault(key, 0L) + value * 80 / 100);
+                    earningsByDriver.merge(key, value * 80 / 100, Long::sum);
                 } else if (type.equals("POOL")) {
-                    totals.put(key, totals.getOrDefault(key, 0L) + value * 70 / 100);
+                    earningsByDriver.merge(key, value * 70 / 100, Long::sum);
                     poolFares = poolFares + value;
-                    addWarning("Pool trip " + id + " for " + key + ": fare " + value + ", driver share 70%");
+                    poolNotes.add("Pool trip " + id + " for " + key + ": fare " + value
+                            + ", driver share 70%");
                 }
             }
         } catch (IOException e) {
             throw new IOException("could not read " + f, e);
         }
-    }
-
-    void addWarning(String msg) {
-        boolean seen = false;
-        for (String w : warnings) {
-            if (w.equals(msg)) { seen = true; break; }
-        }
-        if (!seen) warnings.add(msg);
+        return new TallyResult(earningsByDriver, poolFares, poolNotes);
     }
 
     TallyResult tally(int threads) throws Exception {
-        totals.clear();
-        poolFares = 0;
-        warnings.clear();
         try (ExecutorService executor = Executors.newFixedThreadPool(threads)) {
-            List<Future<?>> futures = new ArrayList<>();
+            List<Future<TallyResult>> futures = new ArrayList<>();
             for (Path logFile : listData()) {
-                futures.add(executor.submit(() -> {
-                processFile(logFile);
-                return null;
-            }));
+                futures.add(executor.submit(() -> processFile(logFile)));
             }
-            for (Future<?> future : futures) {
-                future.get();
+            TallyResult totalTally = TallyResult.empty();
+            for (Future<TallyResult> future : futures) {
+                totalTally = totalTally.merge(future.get());
             }
+            return totalTally;
         }
-        return new TallyResult(totals, poolFares, new HashSet<>(warnings));
     }
 
     void runOnce() throws Exception {
@@ -131,7 +117,6 @@ public class BatchTally {
         return out;
     }
 
-    // ---------------------------------------------------------------- generate
     static void generate() throws IOException {
         Files.createDirectories(DATA);
         try (DirectoryStream<Path> ds = Files.newDirectoryStream(DATA, "*.log")) {
