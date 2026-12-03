@@ -5,7 +5,8 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
-public record TallyResult(Map<String, Long> earningsByDriver, long poolFares, Set<String> poolNotes) {
+public record TallyResult(
+        Map<String, Long> earningsByDriver, long poolFares, Set<String> poolNotes) {
 
     public TallyResult {
         earningsByDriver = Map.copyOf(earningsByDriver);

@@ -9,18 +9,14 @@ import com.amalitech.odorides.tools.ExpectedTally;
 import com.amalitech.odorides.logs.FileLogOpener;
 import com.amalitech.odorides.logs.LogOpener;
 import com.amalitech.odorides.tools.CountingLogOpener;
+import com.amalitech.odorides.logs.LogDirectory;
 
 import java.io.BufferedReader;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.TreeMap;
 import java.util.concurrent.ExecutorService;
@@ -80,7 +76,7 @@ public class BatchTally {
     TallyResult tally(int threads) throws Exception {
         try (ExecutorService executor = Executors.newFixedThreadPool(threads)) {
             List<Future<TallyResult>> futures = new ArrayList<>();
-            for (Path logFile : listData()) {
+            for (Path logFile : new LogDirectory(DATA).logFiles()) {
                 futures.add(executor.submit(() -> processFile(logFile)));
             }
             TallyResult totalTally = TallyResult.empty();
@@ -99,15 +95,6 @@ public class BatchTally {
         System.out.println("Pool fares collected: " + tallyResult.poolFares()
                 + " (" + tallyResult.poolNotes().size() + " pool trips)");
         System.out.println("Total paid to drivers: " + tallyResult.grandTotal());
-    }
-
-    static List<Path> listData() throws IOException {
-        List<Path> out = new ArrayList<>();
-        try (DirectoryStream<Path> ds = Files.newDirectoryStream(DATA, "*.log")) {
-            for (Path p : ds) out.add(p);
-        }
-        out.sort(Comparator.naturalOrder());
-        return out;
     }
 
     static void stress(int runs, int threads) throws Exception {
