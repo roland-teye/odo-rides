@@ -1,8 +1,8 @@
 package com.amalitech.odorides;
 
-import com.amalitech.odorides.trip.MalformedRecordException;
 import com.amalitech.odorides.trip.TripParser;
-import com.amalitech.odorides.tally.TallyAccumulator;
+import com.amalitech.odorides.tally.FileTallier;
+import com.amalitech.odorides.tally.LogFileTallier;
 import com.amalitech.odorides.tally.TallyResult;
 import com.amalitech.odorides.tools.DataGenerator;
 import com.amalitech.odorides.tools.ExpectedTally;
@@ -11,7 +11,6 @@ import com.amalitech.odorides.logs.LogOpener;
 import com.amalitech.odorides.tools.CountingLogOpener;
 import com.amalitech.odorides.logs.LogDirectory;
 
-import java.io.BufferedReader;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -28,11 +27,10 @@ public class BatchTally {
 
     static final Path DATA = Paths.get("data");
 
-    private final LogOpener logOpener;
-    private final TripParser parser = new TripParser();
+    private final FileTallier fileTallier;
 
-    BatchTally(LogOpener logOpener) {
-        this.logOpener = logOpener;
+    BatchTally(FileTallier fileTallier) {
+        this.fileTallier = fileTallier;
     }
 
     public static void main(String[] args) throws Exception {
@@ -41,8 +39,12 @@ public class BatchTally {
             case "generate" -> runGenerate();
             case "stress" -> stress(args.length > 1 ? Integer.parseInt(args[1]) : 200,
                                     args.length > 2 ? Integer.parseInt(args[2]) : 16);
-            default -> new BatchTally(new FileLogOpener()).runOnce();
+            default -> new BatchTally(newFileTallier(new FileLogOpener())).runOnce();
         }
+    }
+
+    private static FileTallier newFileTallier(LogOpener logOpener) {
+        return new LogFileTallier(logOpener, new TripParser());
     }
 
     private static void runGenerate() throws IOException {
@@ -53,31 +55,11 @@ public class BatchTally {
                 + expected.poolNoteCount() + " pool settlement notes.");
     }
 
-    TallyResult processFile(Path f) throws IOException {
-        TallyAccumulator accumulator = new TallyAccumulator();
-        try (BufferedReader r = logOpener.open(f)) {
-            int lineNumber = 0;
-            String line;
-            while ((line = r.readLine()) != null) {
-                lineNumber++;
-                try {
-                    accumulator.add(parser.parse(line));
-                } catch (MalformedRecordException e) {
-                    throw new MalformedRecordException(f + ":" + lineNumber + ": "
-                            + e.getMessage() + " (record: " + line + ")", e);
-                }
-            }
-        } catch (IOException e) {
-            throw new IOException("could not read " + f, e);
-        }
-        return accumulator.toResult();
-    }
-
     TallyResult tally(int threads) throws Exception {
         try (ExecutorService executor = Executors.newFixedThreadPool(threads)) {
             List<Future<TallyResult>> futures = new ArrayList<>();
             for (Path logFile : new LogDirectory(DATA).logFiles()) {
-                futures.add(executor.submit(() -> processFile(logFile)));
+                futures.add(executor.submit(() -> fileTallier.tally(logFile)));
             }
             TallyResult totalTally = TallyResult.empty();
             for (Future<TallyResult> future : futures) {
@@ -111,7 +93,7 @@ public class BatchTally {
         int shown = 0;
         for (int i = 0; i < runs; i++) {
             int before = crashedWorkers.get();
-            BatchTally job = new BatchTally(countingOpener);
+            BatchTally job = new BatchTally(newFileTallier(countingOpener));
             TallyResult tallyResult;
             try {
                 tallyResult = job.tally(threads);
