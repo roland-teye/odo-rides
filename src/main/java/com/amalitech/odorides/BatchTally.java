@@ -1,5 +1,15 @@
 package com.amalitech.odorides;
 
+import com.amalitech.odorides.trip.MalformedRecordException;
+import com.amalitech.odorides.trip.TripParser;
+import com.amalitech.odorides.tally.TallyAccumulator;
+import com.amalitech.odorides.tally.TallyResult;
+import com.amalitech.odorides.tools.DataGenerator;
+import com.amalitech.odorides.tools.ExpectedTally;
+import com.amalitech.odorides.logs.FileLogOpener;
+import com.amalitech.odorides.logs.LogOpener;
+import com.amalitech.odorides.tools.CountingLogOpener;
+
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -18,21 +28,16 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import com.amalitech.odorides.trip.MalformedRecordException;
-import com.amalitech.odorides.trip.TripParser;
-import com.amalitech.odorides.tally.TallyAccumulator;
-import com.amalitech.odorides.tally.TallyResult;
-import com.amalitech.odorides.tools.DataGenerator;
-import com.amalitech.odorides.tools.ExpectedTally;
-
 public class BatchTally {
 
     static final Path DATA = Paths.get("data");
 
-    static final AtomicInteger READERS_OPENED = new AtomicInteger();
-    static final AtomicInteger READERS_CLOSED = new AtomicInteger();
-
+    private final LogOpener logOpener;
     private final TripParser parser = new TripParser();
+
+    BatchTally(LogOpener logOpener) {
+        this.logOpener = logOpener;
+    }
 
     public static void main(String[] args) throws Exception {
         String cmd = args.length > 0 ? args[0] : "run";
@@ -40,7 +45,7 @@ public class BatchTally {
             case "generate" -> runGenerate();
             case "stress" -> stress(args.length > 1 ? Integer.parseInt(args[1]) : 200,
                                     args.length > 2 ? Integer.parseInt(args[2]) : 16);
-            default -> new BatchTally().runOnce();
+            default -> new BatchTally(new FileLogOpener()).runOnce();
         }
     }
 
@@ -54,7 +59,7 @@ public class BatchTally {
 
     TallyResult processFile(Path f) throws IOException {
         TallyAccumulator accumulator = new TallyAccumulator();
-        try (BufferedReader r = openLog(f)) {
+        try (BufferedReader r = logOpener.open(f)) {
             int lineNumber = 0;
             String line;
             while ((line = r.readLine()) != null) {
@@ -96,17 +101,6 @@ public class BatchTally {
         System.out.println("Total paid to drivers: " + tallyResult.grandTotal());
     }
 
-    static BufferedReader openLog(Path f) throws IOException {
-        InputStream in = Files.newInputStream(f);
-        READERS_OPENED.incrementAndGet();
-        return new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8.newDecoder())) {
-            @Override public void close() throws IOException {
-                READERS_CLOSED.incrementAndGet();
-                super.close();
-            }
-        };
-    }
-
     static List<Path> listData() throws IOException {
         List<Path> out = new ArrayList<>();
         try (DirectoryStream<Path> ds = Files.newDirectoryStream(DATA, "*.log")) {
@@ -123,15 +117,14 @@ public class BatchTally {
         int expWarnings = Integer.parseInt(e[2]);
         AtomicInteger crashedWorkers = new AtomicInteger();
         Thread.setDefaultUncaughtExceptionHandler((t, ex) -> crashedWorkers.incrementAndGet());
-        READERS_OPENED.set(0);
-        READERS_CLOSED.set(0);
+        CountingLogOpener countingOpener = new CountingLogOpener(new FileLogOpener());
         int wrong = 0;
         int crashedRuns = 0;
         int failedRuns = 0;
         int shown = 0;
         for (int i = 0; i < runs; i++) {
             int before = crashedWorkers.get();
-            BatchTally job = new BatchTally();
+            BatchTally job = new BatchTally(countingOpener);
             TallyResult tallyResult;
             try {
                 tallyResult = job.tally(threads);
@@ -164,8 +157,8 @@ public class BatchTally {
         System.out.println("--- " + runs + " runs on " + threads + " threads: "
                 + wrong + " wrong, " + crashedRuns + " with a crashed worker, "
                 + (runs - wrong - failedRuns) + " correct");
-        System.out.println("--- log readers opened: " + READERS_OPENED.get() + ", closed: "
-                + READERS_CLOSED.get());
+        System.out.println("--- log readers opened: " + countingOpener.opened() + ", closed: "
+        + countingOpener.closed());
         System.out.println("--- runs that failed loudly (exception from tally): " + failedRuns);
     }
 }
