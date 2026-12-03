@@ -19,18 +19,15 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
 
-// Odo Rides: daily driver settlement.
-// Reads the day's trip logs, split across many files, and totals what each driver
-// earned, in pesewas. On a standard ride the driver keeps 80% of the fare; on a pool
-// ride, where the fare is split between riders, the driver keeps 70%. It works most
-// days. Run "stress" to see the trouble the finance team keeps hitting.
+import com.amalitech.odorides.trip.MalformedRecordException;
+import com.amalitech.odorides.trip.TripParser;
+
 public class BatchTally {
 
     static final int FILES = 150;
     static final int RECORDS_PER_FILE = 60;
     static final Path DATA = Paths.get("data");
 
-    // Counts every log reader opened and closed. The stress mode reports them.
     static final AtomicInteger READERS_OPENED = new AtomicInteger();
     static final AtomicInteger READERS_CLOSED = new AtomicInteger();
 

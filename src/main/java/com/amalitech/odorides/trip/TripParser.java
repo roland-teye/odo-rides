@@ -1,9 +1,11 @@
-class TripParser {
+package com.amalitech.odorides.trip;
+
+public class TripParser {
 
     private static final String FIELD_SEPARATOR = ",";
     private static final int FIELD_COUNT = 4;
 
-    Trip parse(String line) {
+    public Trip parse(String line) {
         String[] fields = line.split(FIELD_SEPARATOR, -1);
         if (fields.length != FIELD_COUNT) {
             throw new MalformedRecordException(

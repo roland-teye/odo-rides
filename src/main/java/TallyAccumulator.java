@@ -3,6 +3,9 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
+import com.amalitech.odorides.trip.Trip;
+import com.amalitech.odorides.trip.PoolTrip;
+import com.amalitech.odorides.trip.StandardTrip;
 
 class TallyAccumulator {
 
