@@ -1,8 +1,8 @@
 package com.amalitech.odorides;
 
 import com.amalitech.odorides.trip.TripParser;
-import com.amalitech.odorides.tally.FileTallier;
 import com.amalitech.odorides.tally.LogFileTallier;
+import com.amalitech.odorides.tally.TallyJob;
 import com.amalitech.odorides.tally.TallyResult;
 import com.amalitech.odorides.tools.DataGenerator;
 import com.amalitech.odorides.tools.ExpectedTally;
@@ -15,23 +15,13 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.TreeMap;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public class BatchTally {
 
     static final Path DATA = Paths.get("data");
-
-    private final FileTallier fileTallier;
-
-    BatchTally(FileTallier fileTallier) {
-        this.fileTallier = fileTallier;
-    }
+    static final int DEFAULT_THREADS = 8;
 
     public static void main(String[] args) throws Exception {
         String cmd = args.length > 0 ? args[0] : "run";
@@ -39,12 +29,8 @@ public class BatchTally {
             case "generate" -> runGenerate();
             case "stress" -> stress(args.length > 1 ? Integer.parseInt(args[1]) : 200,
                                     args.length > 2 ? Integer.parseInt(args[2]) : 16);
-            default -> new BatchTally(newFileTallier(new FileLogOpener())).runOnce();
+            default -> runOnce();
         }
-    }
-
-    private static FileTallier newFileTallier(LogOpener logOpener) {
-        return new LogFileTallier(logOpener, new TripParser());
     }
 
     private static void runGenerate() throws IOException {
@@ -55,22 +41,8 @@ public class BatchTally {
                 + expected.poolNoteCount() + " pool settlement notes.");
     }
 
-    TallyResult tally(int threads) throws Exception {
-        try (ExecutorService executor = Executors.newFixedThreadPool(threads)) {
-            List<Future<TallyResult>> futures = new ArrayList<>();
-            for (Path logFile : new LogDirectory(DATA).logFiles()) {
-                futures.add(executor.submit(() -> fileTallier.tally(logFile)));
-            }
-            TallyResult totalTally = TallyResult.empty();
-            for (Future<TallyResult> future : futures) {
-                totalTally = totalTally.merge(future.get());
-            }
-            return totalTally;
-        }
-    }
-
-    void runOnce() throws Exception {
-        TallyResult tallyResult = tally(8);
+    private static void runOnce() throws Exception {
+        TallyResult tallyResult = newTallyJob(new FileLogOpener()).run(DEFAULT_THREADS);
         System.out.println("Earnings per driver (pesewas):");
         new TreeMap<>(tallyResult.earningsByDriver())
                 .forEach((driver, earnings) -> System.out.println("  " + driver + ": " + earnings));
@@ -79,24 +51,33 @@ public class BatchTally {
         System.out.println("Total paid to drivers: " + tallyResult.grandTotal());
     }
 
+    private static TallyJob newTallyJob(LogOpener logOpener) {
+        LogDirectory logDirectory = new LogDirectory(DATA);
+        return new TallyJob(logDirectory, new LogFileTallier(logOpener, new TripParser()));
+    }
+
     static void stress(int runs, int threads) throws Exception {
         String[] e = Files.readString(DATA.resolve("EXPECTED.txt")).trim().split(",");
         long expGrand = Long.parseLong(e[0]);
         long expScalar = Long.parseLong(e[1]);
         int expWarnings = Integer.parseInt(e[2]);
         AtomicInteger crashedWorkers = new AtomicInteger();
+
         Thread.setDefaultUncaughtExceptionHandler((t, ex) -> crashedWorkers.incrementAndGet());
         CountingLogOpener countingOpener = new CountingLogOpener(new FileLogOpener());
+
         int wrong = 0;
         int crashedRuns = 0;
         int failedRuns = 0;
         int shown = 0;
+
+        TallyJob job = newTallyJob(countingOpener);
+
         for (int i = 0; i < runs; i++) {
             int before = crashedWorkers.get();
-            BatchTally job = new BatchTally(newFileTallier(countingOpener));
             TallyResult tallyResult;
             try {
-                tallyResult = job.tally(threads);
+                tallyResult = job.run(threads);
             } catch (Exception ex) {
                 failedRuns++;
                 if (shown++ < 10) {
