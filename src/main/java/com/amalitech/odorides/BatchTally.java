@@ -9,14 +9,11 @@ import com.amalitech.odorides.tools.DataGenerator;
 import com.amalitech.odorides.tools.ExpectedTally;
 import com.amalitech.odorides.logs.FileLogOpener;
 import com.amalitech.odorides.logs.LogOpener;
-import com.amalitech.odorides.tools.CountingLogOpener;
 import com.amalitech.odorides.logs.LogDirectory;
 
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.concurrent.atomic.AtomicInteger;
 
 public class BatchTally {
 
@@ -27,8 +24,8 @@ public class BatchTally {
         String cmd = args.length > 0 ? args[0] : "run";
         switch (cmd) {
             case "generate" -> runGenerate();
-            case "stress" -> stress(args.length > 1 ? Integer.parseInt(args[1]) : 200,
-                                    args.length > 2 ? Integer.parseInt(args[2]) : 16);
+            case "stress" -> StressTest.run(args.length > 1 ? Integer.parseInt(args[1]) : 200,
+                                            args.length > 2 ? Integer.parseInt(args[2]) : 16);
             default -> runOnce();
         }
     }
@@ -46,64 +43,8 @@ public class BatchTally {
         new TallyReport(System.out).print(tallyResult);
     }
 
-    private static TallyJob newTallyJob(LogOpener logOpener) {
+    static TallyJob newTallyJob(LogOpener logOpener) {
         LogDirectory logDirectory = new LogDirectory(DATA);
         return new TallyJob(logDirectory, new LogFileTallier(logOpener, new TripParser()));
-    }
-
-    static void stress(int runs, int threads) throws Exception {
-        String[] e = Files.readString(DATA.resolve("EXPECTED.txt")).trim().split(",");
-        long expGrand = Long.parseLong(e[0]);
-        long expScalar = Long.parseLong(e[1]);
-        int expWarnings = Integer.parseInt(e[2]);
-        AtomicInteger crashedWorkers = new AtomicInteger();
-
-        Thread.setDefaultUncaughtExceptionHandler((t, ex) -> crashedWorkers.incrementAndGet());
-        CountingLogOpener countingOpener = new CountingLogOpener(new FileLogOpener());
-
-        int wrong = 0;
-        int crashedRuns = 0;
-        int failedRuns = 0;
-        int shown = 0;
-
-        TallyJob job = newTallyJob(countingOpener);
-
-        for (int i = 0; i < runs; i++) {
-            int before = crashedWorkers.get();
-            TallyResult tallyResult;
-            try {
-                tallyResult = job.run(threads);
-            } catch (Exception ex) {
-                failedRuns++;
-                if (shown++ < 10) {
-                    System.out.println("run " + i + ": job failed loudly: " + ex);
-                }
-                continue;
-            }
-            long grandTotal = tallyResult.grandTotal();
-            boolean crashed = crashedWorkers.get() > before;
-            boolean bad = grandTotal != expGrand
-                    || tallyResult.poolFares() != expScalar
-                    || tallyResult.poolNotes().size() != expWarnings;
-            if (crashed) {
-                crashedRuns++;
-            }
-            if (bad) {
-                wrong++;
-            }
-            if ((crashed || bad) && shown++ < 10) {
-                System.out.println("run " + i + ": grand " + grandTotal + " (expected "
-                        + expGrand + "), pool fares " + tallyResult.poolFares() + " (expected "
-                        + expScalar + "), pool settlement notes " + tallyResult.poolNotes().size()
-                        + " (expected " + expWarnings + ")"
-                        + (crashed ? ", a worker thread crashed" : ""));
-            }
-        }
-        System.out.println("--- " + runs + " runs on " + threads + " threads: "
-                + wrong + " wrong, " + crashedRuns + " with a crashed worker, "
-                + (runs - wrong - failedRuns) + " correct");
-        System.out.println("--- log readers opened: " + countingOpener.opened() + ", closed: "
-        + countingOpener.closed());
-        System.out.println("--- runs that failed loudly (exception from tally): " + failedRuns);
     }
 }
