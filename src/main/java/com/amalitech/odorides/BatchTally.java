@@ -15,6 +15,8 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 
+import com.amalitech.odorides.tools.StressTest;
+
 public class BatchTally {
 
     static final Path DATA = Paths.get("data");
@@ -24,10 +26,16 @@ public class BatchTally {
         String cmd = args.length > 0 ? args[0] : "run";
         switch (cmd) {
             case "generate" -> runGenerate();
-            case "stress" -> StressTest.run(args.length > 1 ? Integer.parseInt(args[1]) : 200,
-                                            args.length > 2 ? Integer.parseInt(args[2]) : 16);
+            case "stress" -> runStress(new StressTest.Plan(
+                    args.length > 1 ? Integer.parseInt(args[1]) : 200,
+                    args.length > 2 ? Integer.parseInt(args[2]) : 16));
             default -> runOnce();
         }
+    }
+
+    private static void runStress(StressTest.Plan plan) throws Exception {
+        ExpectedTally expected = ExpectedTally.readFrom(DATA);
+        new StressTest(BatchTally::newTallyJob, expected, System.out).run(plan);
     }
 
     private static void runGenerate() throws IOException {
@@ -43,7 +51,7 @@ public class BatchTally {
         new TallyReport(System.out).print(tallyResult);
     }
 
-    static TallyJob newTallyJob(LogOpener logOpener) {
+    private static TallyJob newTallyJob(LogOpener logOpener) {
         LogDirectory logDirectory = new LogDirectory(DATA);
         return new TallyJob(logDirectory, new LogFileTallier(logOpener, new TripParser()));
     }

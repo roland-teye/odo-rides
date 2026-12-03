@@ -22,7 +22,6 @@ public class DataGenerator {
     private static final int STANDARD_DRIVER_PERCENT = 80;
     private static final int POOL_DRIVER_PERCENT = 70;
     private static final String LOG_GLOB = "*.log";
-    private static final String EXPECTED_FILE_NAME = "EXPECTED.txt";
 
     private final Path dataDirectory;
     private final Random random = new Random(SEED);
@@ -43,8 +42,7 @@ public class DataGenerator {
             writeLogFile(fileIndex);
         }
         ExpectedTally expectedTally = expected.build();
-        Files.writeString(dataDirectory.resolve(EXPECTED_FILE_NAME),
-                expectedTally.toFileContent());
+        expectedTally.writeTo(dataDirectory);
         return expectedTally;
     }
 
