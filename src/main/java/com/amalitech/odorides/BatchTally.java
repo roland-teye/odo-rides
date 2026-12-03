@@ -3,6 +3,7 @@ package com.amalitech.odorides;
 import com.amalitech.odorides.trip.TripParser;
 import com.amalitech.odorides.tally.LogFileTallier;
 import com.amalitech.odorides.tally.TallyJob;
+import com.amalitech.odorides.tally.TallyReport;
 import com.amalitech.odorides.tally.TallyResult;
 import com.amalitech.odorides.tools.DataGenerator;
 import com.amalitech.odorides.tools.ExpectedTally;
@@ -15,7 +16,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.TreeMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public class BatchTally {
@@ -43,12 +43,7 @@ public class BatchTally {
 
     private static void runOnce() throws Exception {
         TallyResult tallyResult = newTallyJob(new FileLogOpener()).run(DEFAULT_THREADS);
-        System.out.println("Earnings per driver (pesewas):");
-        new TreeMap<>(tallyResult.earningsByDriver())
-                .forEach((driver, earnings) -> System.out.println("  " + driver + ": " + earnings));
-        System.out.println("Pool fares collected: " + tallyResult.poolFares()
-                + " (" + tallyResult.poolNotes().size() + " pool trips)");
-        System.out.println("Total paid to drivers: " + tallyResult.grandTotal());
+        new TallyReport(System.out).print(tallyResult);
     }
 
     private static TallyJob newTallyJob(LogOpener logOpener) {
