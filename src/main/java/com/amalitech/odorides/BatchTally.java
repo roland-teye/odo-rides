@@ -23,6 +23,7 @@ import com.amalitech.odorides.trip.TripParser;
 import com.amalitech.odorides.tally.TallyAccumulator;
 import com.amalitech.odorides.tally.TallyResult;
 import com.amalitech.odorides.tools.DataGenerator;
+import com.amalitech.odorides.tools.ExpectedTally;
 
 public class BatchTally {
 
@@ -36,11 +37,19 @@ public class BatchTally {
     public static void main(String[] args) throws Exception {
         String cmd = args.length > 0 ? args[0] : "run";
         switch (cmd) {
-            case "generate" -> new DataGenerator(DATA).generate();
+            case "generate" -> runGenerate();
             case "stress" -> stress(args.length > 1 ? Integer.parseInt(args[1]) : 200,
                                     args.length > 2 ? Integer.parseInt(args[2]) : 16);
             default -> new BatchTally().runOnce();
         }
+    }
+
+    private static void runGenerate() throws IOException {
+        DataGenerator generator = new DataGenerator(DATA);
+        ExpectedTally expected = generator.generate();
+        System.out.println("Generated " + generator.fileCount() + " files. Expected: grand total "
+                + expected.grandTotal() + ", pool fares " + expected.poolFares() + ", "
+                + expected.poolNoteCount() + " pool settlement notes.");
     }
 
     TallyResult processFile(Path f) throws IOException {
