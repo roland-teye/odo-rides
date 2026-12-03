@@ -49,9 +49,16 @@ public class BatchTally {
     TallyResult processFile(Path f) throws IOException {
         TallyAccumulator accumulator = new TallyAccumulator();
         try (BufferedReader r = openLog(f)) {
+            int lineNumber = 0;
             String line;
             while ((line = r.readLine()) != null) {
-                accumulator.add(parser.parse(line));
+                lineNumber++;
+                try {
+                    accumulator.add(parser.parse(line));
+                } catch (MalformedRecordException e) {
+                    throw new MalformedRecordException(f + ":" + lineNumber + ": "
+                            + e.getMessage() + " (record: " + line + ")", e);
+                }
             }
         } catch (IOException e) {
             throw new IOException("could not read " + f, e);
