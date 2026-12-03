@@ -9,10 +9,8 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.TreeMap;
@@ -49,28 +47,16 @@ public class BatchTally {
     }
 
     TallyResult processFile(Path f) throws IOException {
-        Map<String, Long> earningsByDriver = new HashMap<>();
-        long poolFares = 0;
-        Set<String> poolNotes = new HashSet<>();
-        try (BufferedReader reader = openLog(f)) {
+        TallyAccumulator accumulator = new TallyAccumulator();
+        try (BufferedReader r = openLog(f)) {
             String line;
-            while ((line = reader.readLine()) != null) {
-                switch (parser.parse(line)) {
-                    case StandardTrip trip -> {
-                        earningsByDriver.merge(trip.driverId(), trip.fare() * 80 / 100, Long::sum);
-                    }
-                    case PoolTrip trip -> {
-                        earningsByDriver.merge(trip.driverId(), trip.fare() * 70 / 100, Long::sum);
-                        poolFares = poolFares + trip.fare();
-                        poolNotes.add("Pool trip " + trip.tripId() + " for " + trip.driverId()
-                                + ": fare " + trip.fare() + ", driver share 70%");
-                    }
-                }
+            while ((line = r.readLine()) != null) {
+                accumulator.add(parser.parse(line));
             }
         } catch (IOException e) {
             throw new IOException("could not read " + f, e);
         }
-        return new TallyResult(earningsByDriver, poolFares, poolNotes);
+        return accumulator.toResult();
     }
 
     TallyResult tally(int threads) throws Exception {
