@@ -1,0 +1,4 @@
+run 0: job failed loudly: java.util.concurrent.ExecutionException: java.lang.IllegalArgumentException: Unknown trip type 'DELIVERY' in record: DRIVER_01,T-DELIVERY-1,DELIVERY,5000
+--- 1 runs on 1 threads: 0 wrong, 0 with a crashed worker, 0 correct
+--- log readers opened: 151, closed: 151
+--- runs that failed loudly (exception from tally): 1

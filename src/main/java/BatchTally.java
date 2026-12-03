@@ -36,6 +36,8 @@ public class BatchTally {
     static final AtomicInteger READERS_OPENED = new AtomicInteger();
     static final AtomicInteger READERS_CLOSED = new AtomicInteger();
 
+    private final TripParser parser = new TripParser();
+
     public static void main(String[] args) throws Exception {
         String cmd = args.length > 0 ? args[0] : "run";
         switch (cmd) {
@@ -53,18 +55,16 @@ public class BatchTally {
         try (BufferedReader reader = openLog(f)) {
             String line;
             while ((line = reader.readLine()) != null) {
-                String[] tokens = line.split(",");
-                String key = tokens[0];
-                String id = tokens[1];
-                String type = tokens[2];
-                long value = Long.parseLong(tokens[3]);
-                if (type.equals("STANDARD")) {
-                    earningsByDriver.merge(key, value * 80 / 100, Long::sum);
-                } else if (type.equals("POOL")) {
-                    earningsByDriver.merge(key, value * 70 / 100, Long::sum);
-                    poolFares = poolFares + value;
-                    poolNotes.add("Pool trip " + id + " for " + key + ": fare " + value
-                            + ", driver share 70%");
+                switch (parser.parse(line)) {
+                    case StandardTrip trip -> {
+                        earningsByDriver.merge(trip.driverId(), trip.fare() * 80 / 100, Long::sum);
+                    }
+                    case PoolTrip trip -> {
+                        earningsByDriver.merge(trip.driverId(), trip.fare() * 70 / 100, Long::sum);
+                        poolFares = poolFares + trip.fare();
+                        poolNotes.add("Pool trip " + trip.tripId() + " for " + trip.driverId()
+                                + ": fare " + trip.fare() + ", driver share 70%");
+                    }
                 }
             }
         } catch (IOException e) {
