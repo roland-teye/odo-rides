@@ -16,18 +16,19 @@ what it reports.
 Plain Java, no external dependencies. You need JDK 21. Sample data is already in `data/`.
 
 ```bash
-javac -d target/classes -sourcepath src/main/java src/main/java/BatchTally.java
+javac -d target/classes -sourcepath src/main/java \
+      src/main/java/com/amalitech/odorides/BatchTally.java
 
 # run the job once and print the driver earnings
-java -cp target/classes BatchTally run
+java -cp target/classes com.amalitech.odorides.BatchTally run
 
 # reproduce the failures: runs the job many times and compares each result
 # with the known correct answer (default 200 runs on 16 threads)
-java -cp target/classes BatchTally stress
-java -cp target/classes BatchTally stress 500 8     # runs, then threads
+java -cp target/classes com.amalitech.odorides.BatchTally stress
+java -cp target/classes com.amalitech.odorides.BatchTally stress 500 8     # runs, then threads
 
 # regenerate the sample data (optional; rewrites data/ and the expected answer)
-java -cp target/classes BatchTally generate
+java -cp target/classes com.amalitech.odorides.BatchTally generate
 ```
 
 Run `stress` first, before changing anything. It is your evidence: note how many runs
