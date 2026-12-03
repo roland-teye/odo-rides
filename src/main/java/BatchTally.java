@@ -21,6 +21,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import com.amalitech.odorides.trip.MalformedRecordException;
 import com.amalitech.odorides.trip.TripParser;
+import com.amalitech.odorides.tally.TallyAccumulator;
+import com.amalitech.odorides.tally.TallyResult;
 
 public class BatchTally {
 

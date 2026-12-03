@@ -1,3 +1,5 @@
+package com.amalitech.odorides.tally;
+
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -7,7 +9,11 @@ import com.amalitech.odorides.trip.Trip;
 import com.amalitech.odorides.trip.PoolTrip;
 import com.amalitech.odorides.trip.StandardTrip;
 
-class TallyAccumulator {
+/**
+ * Applies the settlement rules to trips, one at a time, and builds the {@link TallyResult}.
+ * Not thread-safe: create one per task and keep it on that task's thread.
+ */
+public class TallyAccumulator {
 
     private static final int STANDARD_DRIVER_PERCENT = 80;
     private static final int POOL_DRIVER_PERCENT = 70;
@@ -16,14 +22,14 @@ class TallyAccumulator {
     private final Set<String> poolNotes = new HashSet<>();
     private long poolFares;
 
-    void add(Trip trip) {
+    public void add(Trip trip) {
         switch (trip) {
             case StandardTrip standard -> addEarnings(standard, STANDARD_DRIVER_PERCENT);
             case PoolTrip pool -> addPoolTrip(pool);
         }
     }
 
-    TallyResult toResult() {
+    public TallyResult toResult() {
         return new TallyResult(earningsByDriver, poolFares, poolNotes);
     }
 
