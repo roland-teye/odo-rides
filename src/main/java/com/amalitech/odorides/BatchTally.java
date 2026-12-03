@@ -11,10 +11,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Random;
-import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -25,11 +22,10 @@ import com.amalitech.odorides.trip.MalformedRecordException;
 import com.amalitech.odorides.trip.TripParser;
 import com.amalitech.odorides.tally.TallyAccumulator;
 import com.amalitech.odorides.tally.TallyResult;
+import com.amalitech.odorides.tools.DataGenerator;
 
 public class BatchTally {
 
-    static final int FILES = 150;
-    static final int RECORDS_PER_FILE = 60;
     static final Path DATA = Paths.get("data");
 
     static final AtomicInteger READERS_OPENED = new AtomicInteger();
@@ -40,7 +36,7 @@ public class BatchTally {
     public static void main(String[] args) throws Exception {
         String cmd = args.length > 0 ? args[0] : "run";
         switch (cmd) {
-            case "generate" -> generate();
+            case "generate" -> new DataGenerator(DATA).generate();
             case "stress" -> stress(args.length > 1 ? Integer.parseInt(args[1]) : 200,
                                     args.length > 2 ? Integer.parseInt(args[2]) : 16);
             default -> new BatchTally().runOnce();
@@ -109,39 +105,6 @@ public class BatchTally {
         }
         out.sort(Comparator.naturalOrder());
         return out;
-    }
-
-    static void generate() throws IOException {
-        Files.createDirectories(DATA);
-        try (DirectoryStream<Path> ds = Files.newDirectoryStream(DATA, "*.log")) {
-            for (Path p : ds) Files.delete(p);
-        }
-        Random rnd = new Random(42);
-        long expectedGrand = 0, expectedScalar = 0;
-        Set<String> expectedWarnings = new HashSet<>();
-        for (int i = 0; i < FILES; i++) {
-            StringBuilder sb = new StringBuilder();
-            int hour = i % 15 + 6;
-            for (int j = 0; j < RECORDS_PER_FILE; j++) {
-                String driver = String.format("DRIVER_%02d", rnd.nextInt(12) + 1);
-                String trip = String.format("T%03d-%02d", i + 1, j + 1);
-                long fare = 1500 + rnd.nextInt(6000);
-                if (rnd.nextInt(14) == 0) {
-                    sb.append(driver).append(',').append(trip).append(",POOL,").append(fare).append('\n');
-                    expectedGrand += fare * 70 / 100;
-                    expectedScalar += fare;
-                    expectedWarnings.add("Pool trip " + trip + " for " + driver + ": fare " + fare + ", driver share 70%");
-                } else {
-                    sb.append(driver).append(',').append(trip).append(",STANDARD,").append(fare).append('\n');
-                    expectedGrand += fare * 80 / 100;
-                }
-            }
-            Files.writeString(DATA.resolve(String.format("trips_%03d_h%02d.log", i + 1, hour)), sb.toString());
-        }
-        Files.writeString(DATA.resolve("EXPECTED.txt"),
-                expectedGrand + "," + expectedScalar + "," + expectedWarnings.size() + "\n");
-        System.out.println("Generated " + FILES + " files. Expected: grand total " + expectedGrand
-                + ", pool fares " + expectedScalar + ", " + expectedWarnings.size() + " pool settlement notes.");
     }
 
     static void stress(int runs, int threads) throws Exception {
