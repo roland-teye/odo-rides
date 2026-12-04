@@ -7,10 +7,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * What one or more log files add up to. {@code tripFiles} records which log file each trip came
- * from, so a trip that appears in two files is refused instead of being paid twice.
- */
 public record TallyResult(Map<String, Long> earningsByDriver, long poolFares,
         Set<String> poolNotes, Map<String, Path> tripFiles) {
 
@@ -32,11 +28,6 @@ public record TallyResult(Map<String, Long> earningsByDriver, long poolFares,
         return new TallyResult(Map.of(), 0, Set.of(), Map.of());
     }
 
-    /**
-     * Adds up several results in one pass, so the maps are built once rather than copied per file.
-     *
-     * @throws DuplicateTripException if a trip is in more than one of the results
-     */
     public static TallyResult mergeAll(List<TallyResult> results) {
         Map<String, Long> earnings = new HashMap<>();
         Set<String> notes = new HashSet<>();

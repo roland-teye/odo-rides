@@ -6,9 +6,9 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
-import com.amalitech.odorides.trip.Trip;
 import com.amalitech.odorides.trip.PoolTrip;
 import com.amalitech.odorides.trip.StandardTrip;
+import com.amalitech.odorides.trip.Trip;
 
 /**
  * Applies the settlement rules to trips, one at a time, and builds the {@link TallyResult}.
@@ -30,11 +30,6 @@ public class TallyAccumulator {
         this.logFile = logFile;
     }
 
-    /**
-     * Applies the settlement rules to one trip.
-     *
-     * @throws DuplicateTripException if a trip with the same ID was already added
-     */
     public void add(Trip trip) {
         recordTrip(trip);
         switch (trip) {
