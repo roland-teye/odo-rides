@@ -7,3 +7,8 @@ target/
 .project
 .settings/
 .DS_Store
+
+.LCK*
+*~
+*.swp
+*.bak
