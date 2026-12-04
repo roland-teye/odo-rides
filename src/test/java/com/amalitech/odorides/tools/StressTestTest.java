@@ -1,14 +1,5 @@
 package com.amalitech.odorides.tools;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import com.amalitech.odorides.logs.LogDirectory;
-import com.amalitech.odorides.logs.LogOpener;
-import com.amalitech.odorides.tally.DuplicateTripException;
-import com.amalitech.odorides.tally.LogFileTallier;
-import com.amalitech.odorides.tally.TallyJob;
-import com.amalitech.odorides.trip.TripParser;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
@@ -16,8 +7,18 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+
+import com.amalitech.odorides.logs.LogDirectory;
+import com.amalitech.odorides.logs.LogOpener;
+import com.amalitech.odorides.tally.DuplicateTripException;
+import com.amalitech.odorides.tally.LogFileTallier;
+import com.amalitech.odorides.tally.TallyJob;
+import com.amalitech.odorides.trip.TripParser;
 
 /** The regression test for the concurrency defects: many runs, many threads, one right answer. */
 class StressTestTest {
@@ -92,7 +93,7 @@ class StressTestTest {
     @Test
     void countsARunThatFailsAsFailedNotCorrectAndStillClosesEveryReader() throws Exception {
         ExpectedTally expected = new DataGenerator(dataFolder).generate();
-        Files.writeString(dataFolder.resolve("trips_001_h06.log"), "DRIVER_01,TX,DELIVERY,100\n",
+        Files.writeString(dataFolder.resolve("trips_001_h06.log"), "DRIVER_01,TX,UNKNOWN,100\n",
                 StandardOpenOption.APPEND);
 
         stressTest(expected).run(new StressTest.Plan(2, 4));

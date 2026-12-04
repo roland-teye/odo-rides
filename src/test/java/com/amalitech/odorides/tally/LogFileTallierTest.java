@@ -1,13 +1,5 @@
 package com.amalitech.odorides.tally;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-
-import com.amalitech.odorides.logs.LogOpener;
-import com.amalitech.odorides.tools.CountingLogOpener;
-import com.amalitech.odorides.trip.MalformedRecordException;
-import com.amalitech.odorides.trip.TripParser;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.Reader;
@@ -15,14 +7,23 @@ import java.io.StringReader;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import org.junit.jupiter.api.Test;
+
+import com.amalitech.odorides.logs.LogOpener;
+import com.amalitech.odorides.tools.CountingLogOpener;
+import com.amalitech.odorides.trip.MalformedRecordException;
+import com.amalitech.odorides.trip.TripParser;
 
 class LogFileTallierTest {
 
     private static final Path LOG_FILE = Path.of("trips_007_h12.log");
     private static final String GOOD_LOG = "DRIVER_01,T1,STANDARD,1000\nDRIVER_02,T2,POOL,1000\n";
     private static final String LOG_WITH_BAD_LINE =
-            "DRIVER_01,T1,STANDARD,1000\nDRIVER_01,T2,DELIVERY,500\n";
+            "DRIVER_01,T1,STANDARD,1000\nDRIVER_01,T2,UNKNOWN,500\n";
 
     @Test
     void talliesEveryLineOfTheFile() throws IOException {
@@ -44,8 +45,8 @@ class LogFileTallierTest {
         MalformedRecordException failure = assertThrows(MalformedRecordException.class,
                 () -> tallierReading(LOG_WITH_BAD_LINE).tally(LOG_FILE));
 
-        assertEquals("trips_007_h12.log:2: unknown trip type 'DELIVERY'"
-                + " (record: DRIVER_01,T2,DELIVERY,500)", failure.getMessage());
+        assertEquals("trips_007_h12.log:2: unknown trip type 'UNKNOWN'"
+                + " (record: DRIVER_01,T2,UNKNOWN,500)", failure.getMessage());
     }
 
     @Test
@@ -54,7 +55,7 @@ class LogFileTallierTest {
                 () -> tallierReading(LOG_WITH_BAD_LINE).tally(LOG_FILE));
 
         assertInstanceOf(MalformedRecordException.class, failure.getCause());
-        assertEquals("unknown trip type 'DELIVERY'", failure.getCause().getMessage());
+        assertEquals("unknown trip type 'UNKNOWN'", failure.getCause().getMessage());
     }
 
     @Test

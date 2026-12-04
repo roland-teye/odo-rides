@@ -1,11 +1,5 @@
 package com.amalitech.odorides.tally;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-
-import com.amalitech.odorides.logs.LogDirectory;
-import com.amalitech.odorides.trip.MalformedRecordException;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -16,8 +10,15 @@ import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+
+import com.amalitech.odorides.logs.LogDirectory;
+import com.amalitech.odorides.trip.MalformedRecordException;
 
 class TallyJobTest {
 
@@ -89,7 +90,7 @@ class TallyJobTest {
     void failsTheWholeJobWhenOneFileHasAMalformedRecord() throws Exception {
         createLogFiles("a.log", "b.log");
         TallyJob job = jobWith(logFile -> {
-            throw new MalformedRecordException("b.log:3: unknown trip type 'DELIVERY'");
+            throw new MalformedRecordException("b.log:3: unknown trip type 'UNKNOWN'");
         });
 
         ExecutionException failure = assertThrows(ExecutionException.class, () -> job.run(4));

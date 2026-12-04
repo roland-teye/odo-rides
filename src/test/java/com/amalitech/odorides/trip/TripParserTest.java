@@ -3,7 +3,6 @@ package com.amalitech.odorides.trip;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-
 import org.junit.jupiter.api.Test;
 
 class TripParserTest {
@@ -26,7 +25,7 @@ class TripParserTest {
 
     @Test
     void rejectsAnUnknownTripType() {
-        assertRejected("DRIVER_01,T-1,DELIVERY,5000", "unknown trip type 'DELIVERY'");
+        assertRejected("DRIVER_01,T-1,UNKNOWN,5000", "unknown trip type 'UNKNOWN'");
     }
 
     @Test
