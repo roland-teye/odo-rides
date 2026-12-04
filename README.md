@@ -8,12 +8,12 @@ fare on a standard ride and 70% on a pool ride, in pesewas.
 | Document | What it covers |
 |---|---|
 | [DIAGNOSIS.md](DIAGNOSIS.md) | The defects, their root causes, why they were intermittent, and their risk to the business. Committed before the first fix. |
-| [EVIDENCE.md](EVIDENCE.md) | Break fown of Stress-harness results before and after. |
+| [EVIDENCE.md](EVIDENCE.md) | Breakdown of stress-harness results before and after. |
 | [DESIGN.md](DESIGN.md) | Key design decisions and the alternatives considered, how to add delivery trips safely, and the improvement (a trip is paid once). |
 
 ## Running it
 
-You need JDK 21 or later. Sample data is in `data/`.
+Tested with JDK 25. Sample data is in `data/`.
 
 ```bash
 javac -d target/classes -sourcepath src/main/java \
