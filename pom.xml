@@ -11,9 +11,9 @@
         <maven.compiler.release>21</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <junit.version>5.11.4</junit.version>
-        <jacoco.version>0.8.12</jacoco.version>
-        <pitest.version>1.16.1</pitest.version>
-        <pitest.junit5.version>1.2.1</pitest.junit5.version>
+        <jacoco.version>0.8.14</jacoco.version>
+        <pitest.version>1.22.0</pitest.version>
+        <pitest.junit5.version>1.2.3</pitest.junit5.version>
     </properties>
     <dependencies>
         <dependency>
