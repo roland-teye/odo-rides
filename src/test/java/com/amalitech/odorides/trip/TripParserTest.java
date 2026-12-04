@@ -59,6 +59,22 @@ class TripParserTest {
     }
 
     @Test
+    void acceptsAZeroFare() {
+        assertEquals(new StandardTrip("DRIVER_01", "T-1", 0),
+                parser.parse("DRIVER_01,T-1,STANDARD,0"));
+    }
+
+    @Test
+    void rejectsANegativeFare() {
+        assertRejected("DRIVER_01,T-1,STANDARD,-500", "fare is negative: '-500'");
+    }
+
+    @Test
+    void checksTheTripTypeBeforeTheFare() {
+        assertRejected("DRIVER_01,T-1,UNKNOWN,abc", "unknown trip type 'UNKNOWN'");
+    }
+
+    @Test
     void keepsTheOriginalCauseOfABadFare() {
         MalformedRecordException failure = assertThrows(MalformedRecordException.class,
                 () -> parser.parse("DRIVER_01,T-1,STANDARD,abc"));
