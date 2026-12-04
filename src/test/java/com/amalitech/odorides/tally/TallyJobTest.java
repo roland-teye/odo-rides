@@ -98,6 +98,19 @@ class TallyJobTest {
     }
 
     @Test
+    void failsTheWholeJobWhenTheSameTripIsInTwoFiles() throws Exception {
+        createLogFiles("a.log", "b.log");
+        TallyJob job = jobWith(logFile -> new TallyResult(Map.of("DRIVER_01", EARNINGS_PER_FILE),
+                0, Set.of(), Map.of("T1", logFile)));
+
+        DuplicateTripException failure =
+                assertThrows(DuplicateTripException.class, () -> job.run(4));
+
+        assertEquals("trip T1 is in both " + logFolder.resolve("a.log") + " and "
+                + logFolder.resolve("b.log") + " (1 repeated trips in all)", failure.getMessage());
+    }
+
+    @Test
     void failsWhenTheLogFolderIsMissing() {
         TallyJob job = new TallyJob(
                 new LogDirectory(logFolder.resolve("missing")), TallyJobTest::resultFor);
@@ -121,8 +134,9 @@ class TallyJobTest {
     }
 
     private static TallyResult resultFor(Path logFile) {
+        String fileName = logFile.getFileName().toString();
         return new TallyResult(Map.of("DRIVER_01", EARNINGS_PER_FILE), POOL_FARES_PER_FILE,
-                Set.of("note for " + logFile.getFileName()));
+                Set.of("note for " + fileName), Map.of("trip in " + fileName, logFile));
     }
 
     private static void awaitTheOthers(CyclicBarrier barrier) throws IOException {

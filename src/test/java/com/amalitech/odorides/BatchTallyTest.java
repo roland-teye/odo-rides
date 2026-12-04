@@ -5,11 +5,13 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.amalitech.odorides.logs.LogDirectory;
+import com.amalitech.odorides.tally.DuplicateTripException;
 import com.amalitech.odorides.tools.DataGenerator;
 import com.amalitech.odorides.tools.ExpectedTally;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -59,6 +61,17 @@ class BatchTallyTest {
         execute("bogus");
 
         assertEquals(runOutput, printed());
+    }
+
+    @Test
+    void runRefusesToPayWhenALogFileIsDeliveredTwice() throws Exception {
+        new DataGenerator(dataFolder).generate();
+        Files.copy(dataFolder.resolve("trips_001_h06.log"),
+                dataFolder.resolve("trips_001_h06_resent.log"));
+
+        assertThrows(DuplicateTripException.class, () -> execute("run"));
+
+        assertEquals("", printed());
     }
 
     @Test

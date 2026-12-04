@@ -18,7 +18,7 @@ class TallyReportTest {
     @Test
     void printsDriversInNameOrderThenPoolFaresThenTheTotal() {
         report.print(new TallyResult(Map.of("DRIVER_02", 700L, "DRIVER_01", 800L), 1000,
-                Set.of("Pool trip T2 for DRIVER_02: fare 1000, driver share 70%")));
+                Set.of("Pool trip T2 for DRIVER_02: fare 1000, driver share 70%"), Map.of()));
 
         assertEquals(lines(
                 "Earnings per driver (pesewas):",

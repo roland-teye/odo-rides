@@ -28,7 +28,7 @@ public class TallyJob {
     public TallyResult run(int threads)
             throws IOException, InterruptedException, ExecutionException {
         try (ExecutorService executor = Executors.newFixedThreadPool(threads)) {
-            return mergeAll(submitAll(executor));
+            return TallyResult.mergeAll(resultsOf(submitAll(executor)));
         }
     }
 
@@ -40,12 +40,12 @@ public class TallyJob {
         return futures;
     }
 
-    private TallyResult mergeAll(List<Future<TallyResult>> futures)
+    private List<TallyResult> resultsOf(List<Future<TallyResult>> futures)
             throws InterruptedException, ExecutionException {
-        TallyResult totalTally = TallyResult.empty();
+        List<TallyResult> results = new ArrayList<>();
         for (Future<TallyResult> future : futures) {
-            totalTally = totalTally.merge(future.get());
+            results.add(future.get());
         }
-        return totalTally;
+        return results;
     }
 }

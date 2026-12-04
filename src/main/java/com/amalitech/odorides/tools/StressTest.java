@@ -2,6 +2,7 @@ package com.amalitech.odorides.tools;
 
 import com.amalitech.odorides.logs.FileLogOpener;
 import com.amalitech.odorides.logs.LogOpener;
+import com.amalitech.odorides.tally.DuplicateTripException;
 import com.amalitech.odorides.tally.TallyJob;
 import com.amalitech.odorides.tally.TallyResult;
 
@@ -38,7 +39,7 @@ public class StressTest {
         for (int run = 0; run < plan.runs(); run++) {
             try {
                 scoreboard.recordResult(run, job.run(plan.threads()));
-            } catch (IOException | ExecutionException failure) {
+            } catch (IOException | ExecutionException | DuplicateTripException failure) {
                 scoreboard.recordFailure(run, failure);
             }
         }

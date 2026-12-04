@@ -20,22 +20,31 @@ public class LogFileTallier implements FileTallier {
 
     @Override
     public TallyResult tally(Path logFile) throws IOException {
-        TallyAccumulator accumulator = new TallyAccumulator();
+        TallyAccumulator accumulator = new TallyAccumulator(logFile);
         try (BufferedReader reader = logOpener.open(logFile)) {
             int lineNumber = 0;
             String line;
             while ((line = reader.readLine()) != null) {
                 lineNumber++;
-                try {
-                    accumulator.add(parser.parse(line));
-                } catch (MalformedRecordException e) {
-                    throw new MalformedRecordException(logFile + ":" + lineNumber + ": "
-                            + e.getMessage() + " (record: " + line + ")", e);
-                }
+                addRecord(accumulator, line, logFile + ":" + lineNumber);
             }
         } catch (IOException e) {
             throw new IOException("could not read " + logFile, e);
         }
         return accumulator.toResult();
+    }
+
+    private void addRecord(TallyAccumulator accumulator, String line, String location) {
+        try {
+            accumulator.add(parser.parse(line));
+        } catch (MalformedRecordException e) {
+            throw new MalformedRecordException(described(location, line, e), e);
+        } catch (DuplicateTripException e) {
+            throw new DuplicateTripException(described(location, line, e), e);
+        }
+    }
+
+    private static String described(String location, String line, RuntimeException failure) {
+        return location + ": " + failure.getMessage() + " (record: " + line + ")";
     }
 }

@@ -28,7 +28,8 @@ class LogFileTallierTest {
     void talliesEveryLineOfTheFile() throws IOException {
         TallyResult expected = new TallyResult(
                 Map.of("DRIVER_01", 800L, "DRIVER_02", 700L), 1000,
-                Set.of("Pool trip T2 for DRIVER_02: fare 1000, driver share 70%"));
+                Set.of("Pool trip T2 for DRIVER_02: fare 1000, driver share 70%"),
+                Map.of("T1", LOG_FILE, "T2", LOG_FILE));
 
         assertEquals(expected, tallierReading(GOOD_LOG).tally(LOG_FILE));
     }
@@ -54,6 +55,17 @@ class LogFileTallierTest {
 
         assertInstanceOf(MalformedRecordException.class, failure.getCause());
         assertEquals("unknown trip type 'DELIVERY'", failure.getCause().getMessage());
+    }
+
+    @Test
+    void namesTheFileTheLineAndTheRecordOfARepeatedTrip() {
+        String logWithRepeatedTrip = "DRIVER_01,T1,STANDARD,1000\nDRIVER_01,T1,STANDARD,1000\n";
+
+        DuplicateTripException failure = assertThrows(DuplicateTripException.class,
+                () -> tallierReading(logWithRepeatedTrip).tally(LOG_FILE));
+
+        assertEquals("trips_007_h12.log:2: trip T1 already appeared earlier in this file"
+                + " (record: DRIVER_01,T1,STANDARD,1000)", failure.getMessage());
     }
 
     @Test

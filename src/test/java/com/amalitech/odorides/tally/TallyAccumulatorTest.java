@@ -1,16 +1,20 @@
 package com.amalitech.odorides.tally;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.amalitech.odorides.trip.PoolTrip;
 import com.amalitech.odorides.trip.StandardTrip;
+import java.nio.file.Path;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class TallyAccumulatorTest {
 
-    private final TallyAccumulator accumulator = new TallyAccumulator();
+    private static final Path LOG_FILE = Path.of("trips_001_h06.log");
+
+    private final TallyAccumulator accumulator = new TallyAccumulator(LOG_FILE);
 
     @Test
     void paysTheDriverEightyPercentOfAStandardFare() {
@@ -94,5 +98,35 @@ class TallyAccumulatorTest {
     @Test
     void givesAnEmptyResultWhenNoTripsWereAdded() {
         assertEquals(TallyResult.empty(), accumulator.toResult());
+    }
+
+    @Test
+    void recordsTheFileEachTripCameFrom() {
+        accumulator.add(new StandardTrip("DRIVER_01", "T1", 1000));
+        accumulator.add(new PoolTrip("DRIVER_02", "T2", 1000));
+
+        assertEquals(Map.of("T1", LOG_FILE, "T2", LOG_FILE), accumulator.toResult().tripFiles());
+    }
+
+    @Test
+    void refusesATripThatAlreadyAppearedInTheFile() {
+        accumulator.add(new StandardTrip("DRIVER_01", "T1", 1000));
+
+        DuplicateTripException failure = assertThrows(DuplicateTripException.class,
+                () -> accumulator.add(new StandardTrip("DRIVER_01", "T1", 1000)));
+
+        assertEquals("trip T1 already appeared earlier in this file", failure.getMessage());
+    }
+
+    @Test
+    void doesNotPayARefusedTrip() {
+        accumulator.add(new PoolTrip("DRIVER_01", "T1", 1000));
+
+        assertThrows(DuplicateTripException.class,
+                () -> accumulator.add(new PoolTrip("DRIVER_01", "T1", 1000)));
+
+        TallyResult result = accumulator.toResult();
+        assertEquals(Map.of("DRIVER_01", 700L), result.earningsByDriver());
+        assertEquals(1000, result.poolFares());
     }
 }

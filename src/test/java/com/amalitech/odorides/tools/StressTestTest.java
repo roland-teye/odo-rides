@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.amalitech.odorides.logs.LogDirectory;
 import com.amalitech.odorides.logs.LogOpener;
+import com.amalitech.odorides.tally.DuplicateTripException;
 import com.amalitech.odorides.tally.LogFileTallier;
 import com.amalitech.odorides.tally.TallyJob;
 import com.amalitech.odorides.trip.TripParser;
@@ -104,6 +105,21 @@ class StressTestTest {
                 "--- log readers opened: " + 2 * FILES + ", closed: " + 2 * FILES,
                 "--- runs that failed loudly (exception from tally): 2"),
                 lines.subList(2, lines.size()));
+    }
+
+    @Test
+    void countsARunWithALogFileDeliveredTwiceAsFailed() throws Exception {
+        ExpectedTally expected = new DataGenerator(dataFolder).generate();
+        Files.copy(dataFolder.resolve("trips_001_h06.log"),
+                dataFolder.resolve("trips_001_h06_resent.log"));
+
+        stressTest(expected).run(new StressTest.Plan(2, 4));
+
+        List<String> lines = printedLines();
+        assertTrue(lines.get(0).startsWith("run 0: job failed loudly: "
+                + DuplicateTripException.class.getName()), lines.get(0));
+        assertEquals("--- runs that failed loudly (exception from tally): 2",
+                lines.get(lines.size() - 1));
     }
 
     private StressTest stressTest(ExpectedTally expected) {
